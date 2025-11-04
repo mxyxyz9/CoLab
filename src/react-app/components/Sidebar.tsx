@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
-import { Plus, Search, FileText, Users, Star, Settings, MapPin, Calculator, Target, Globe } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, Search, FileText, Users, Star, Settings, MapPin, Calculator, Target, Globe, ChevronDown } from 'lucide-react';
 import Avatar from './Avatar';
 import type { User } from '@/shared/types';
+import { useState } from 'react';
 
 interface SidebarProps {
   currentUser: User;
@@ -31,121 +32,133 @@ export default function Sidebar({
   onNewDocument,
   isCollapsed = false 
 }: SidebarProps) {
+  const [templatesOpen, setTemplatesOpen] = useState(true);
+
+  interface NavLinkProps {
+    item: {
+      id: string;
+      label: string;
+      icon: React.ElementType;
+      count: number;
+    };
+    isSelected: boolean;
+    isCollapsed: boolean;
+    onClick: () => void;
+  }
+
+  const NavLink = ({ item, isSelected, isCollapsed, onClick }: NavLinkProps) => {
+    const Icon = item.icon;
+    return (
+      <motion.button
+        key={item.id}
+        whileHover={{ x: isCollapsed ? 0 : 4, backgroundColor: 'hsl(var(--muted))' }}
+        onClick={onClick}
+        className={`w-full flex items-center gap-3 text-left transition-all duration-200 rounded-lg ${isCollapsed ? 'p-3 justify-center' : 'px-3 py-2.5'} ${isSelected ? 'bg-primary/10 text-primary font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>
+        <Icon className={`h-5 w-5 flex-shrink-0 ${isSelected ? 'text-primary' : ''}`} />
+        {!isCollapsed && (
+          <>
+            <span className="flex-1">{item.label}</span>
+            <span className={`text-sm ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>{item.count}</span>
+          </>
+        )}
+      </motion.button>
+    );
+  };
+
   return (
     <motion.div
-      initial={{ x: -20, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      className={`bg-background/50 backdrop-blur-md border-r transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'}`}>
-      <div className="p-4 space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <Globe className="h-5 w-5 text-primary-foreground" />
-          </div>
-          {!isCollapsed && (
-            <span className="font-bold text-lg text-primary">
-              Wanderlink
-            </span>
-          )}
+      animate={{ width: isCollapsed ? 72 : 256 }}
+      transition={{ duration: 0.3, ease: 'easeInOut' }}
+      className="bg-background/70 backdrop-blur-md border-r flex flex-col h-full"
+    >
+      <div className="p-4 flex items-center gap-3 border-b">
+        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
+          <Globe className="h-5 w-5 text-primary-foreground" />
         </div>
-
-        {/* New Document Button */}
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={onNewDocument}
-          className={`w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl ${isCollapsed ? 'p-3' : 'px-4 py-3'}`}>
-          <div className="flex items-center justify-center gap-2">
-            <Plus className="h-5 w-5" />
-            {!isCollapsed && <span>New Document</span>}
-          </div>
-        </motion.button>
-
-        {/* Search */}
         {!isCollapsed && (
-          <div className="relative">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search documents..."
-              className="w-full pl-10 pr-4 py-2.5 bg-muted/80 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
-            />
-          </div>
+          <motion.span 
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="font-bold text-lg text-primary tracking-tight">
+            Wanderlink
+          </motion.span>
         )}
+      </div>
 
-        {/* Navigation */}
+      <div className="flex-grow p-4 space-y-4 overflow-y-auto">
         <nav className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isSelected = selectedFilter === item.id;
-            
-            return (
-              <motion.button
-                key={item.id}
-                whileHover={{ x: 4 }}
-                onClick={() => onFilterChange(item.id)}
-                className={`w-full flex items-center gap-3 text-left transition-all duration-200 rounded-lg ${isCollapsed ? 'p-3 justify-center' : 'px-3 py-2.5'} ${isSelected ? 'bg-accent text-accent-foreground border-r-2 border-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
-                <Icon className="h-5 w-5 flex-shrink-0" />
-                {!isCollapsed && (
-                  <>
-                    <span className="font-medium flex-1">{item.label}</span>
-                    <span className="text-sm text-muted-foreground">{item.count}</span>
-                  </>
-                )}
-              </motion.button>
-            );
-          })}
+          {navItems.map((item) => (
+            <NavLink 
+              key={item.id}
+              item={item} 
+              isSelected={selectedFilter === item.id}
+              isCollapsed={isCollapsed}
+              onClick={() => onFilterChange(item.id)}
+            />
+          ))}
         </nav>
 
-        {/* Templates Section */}
-        {!isCollapsed && (
-          <div>
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Templates
-            </h3>
-            <nav className="space-y-1">
-              {templateItems.map((item) => {
-                const Icon = item.icon;
-                const isSelected = selectedFilter === item.id;
-                
-                return (
-                  <motion.button
-                    key={item.id}
-                    whileHover={{ x: 4 }}
-                    onClick={() => onFilterChange(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2 text-left rounded-lg transition-all duration-200 ${isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
-                    <Icon className="h-4 w-4" />
-                    <span className="text-sm flex-1">{item.label}</span>
-                    <span className="text-xs text-muted-foreground">{item.count}</span>
-                  </motion.button>
-                );
-              })}
-            </nav>
-          </div>
-        )}
-
-        {/* User Profile */}
-        <div className="absolute bottom-4 left-4 right-4">
-          <div className={`flex items-center gap-3 p-3 bg-muted/50 rounded-lg border ${isCollapsed ? 'justify-center' : ''}`}>
-            <Avatar 
-              src={currentUser.avatar_url} 
-              alt={currentUser.name} 
-              size="sm"
-              showOnlineStatus={true}
-              isOnline={currentUser.is_online}
-            />
+        <div>
+          <motion.button
+            onClick={() => !isCollapsed && setTemplatesOpen(!templatesOpen)}
+            className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            whileHover={{ backgroundColor: isCollapsed ? '' : 'hsl(var(--muted))' }}
+          >
             {!isCollapsed && (
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {currentUser.name}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {currentUser.email}
-                </p>
-              </div>
+              <>
+                <span>Templates</span>
+                <motion.div animate={{ rotate: templatesOpen ? 0 : -90 }}>
+                  <ChevronDown className="h-4 w-4" />
+                </motion.div>
+              </>
             )}
-            {!isCollapsed && <Settings className="h-4 w-4 text-muted-foreground" />}
-          </div>
+          </motion.button>
+          <AnimatePresence>
+            {templatesOpen && !isCollapsed && (
+              <motion.nav 
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="space-y-1 mt-1 overflow-hidden"
+              >
+                {templateItems.map((item) => (
+                  <NavLink 
+                    key={item.id}
+                    item={item} 
+                    isSelected={selectedFilter === item.id}
+                    isCollapsed={isCollapsed}
+                    onClick={() => onFilterChange(item.id)}
+                  />
+                ))}
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <div className="p-4 border-t">
+        <div className={`flex items-center gap-3 p-2 bg-muted/50 rounded-lg ${isCollapsed ? 'justify-center' : ''}`}>
+          <Avatar 
+            src={currentUser.avatar_url} 
+            alt={currentUser.name} 
+            size="sm"
+            showOnlineStatus={true}
+            isOnline={currentUser.is_online}
+          />
+          {!isCollapsed && (
+            <motion.div 
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="flex-1 min-w-0"
+            >
+              <p className="text-sm font-medium text-foreground truncate">
+                {currentUser.name}
+              </p>
+            </motion.div>
+          )}
+          {!isCollapsed && <Settings className="h-5 w-5 text-muted-foreground hover:text-foreground cursor-pointer" />}
         </div>
       </div>
     </motion.div>
